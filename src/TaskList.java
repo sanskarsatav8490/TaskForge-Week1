@@ -8,10 +8,26 @@ public class TaskList {
     private final List<Task> tasks = new ArrayList<>();
     private int nextId = 1;
 
-    public Task addTask(String title, String priority, LocalDate dueDate) {
-        Task task = new Task(nextId++, title, priority, dueDate);
+    public Task addTask(String title, String category, Priority priority, LocalDate dueDate) {
+        Task task = new Task(nextId++, title, category, priority, dueDate);
         tasks.add(task);
         return task;
+    }
+
+    public void setTasks(List<Task> loadedTasks) {
+        tasks.clear();
+        int maxId = 0;
+        for (Task task : loadedTasks) {
+            tasks.add(task);
+            if (task.getId() > maxId) {
+                maxId = task.getId();
+            }
+        }
+        nextId = maxId + 1;
+    }
+
+    public List<Task> getAllRawTasks() {
+        return new ArrayList<>(tasks);
     }
 
     public Optional<Task> findById(int id) {
@@ -41,11 +57,31 @@ public class TaskList {
     public List<Task> listTasks() {
         List<Task> sorted = new ArrayList<>(tasks);
         sorted.sort(
-            Comparator.comparing(Task::isCompleted) // false (incomplete) comes before true (completed)
-                      .thenComparingInt(t -> priorityRank(t.getPriority()))
+            Comparator.comparing(Task::isCompleted)
+                      .thenComparingInt(t -> t.getPriority().getRank())
                       .thenComparingInt(Task::getId)
         );
         return sorted;
+    }
+
+    public List<Task> filterByCategory(String category) {
+        List<Task> matching = new ArrayList<>();
+        for (Task task : listTasks()) {
+            if (task.getCategory().equalsIgnoreCase(category.trim())) {
+                matching.add(task);
+            }
+        }
+        return matching;
+    }
+
+    public List<Task> filterByPriority(Priority priority) {
+        List<Task> matching = new ArrayList<>();
+        for (Task task : listTasks()) {
+            if (task.getPriority() == priority) {
+                matching.add(task);
+            }
+        }
+        return matching;
     }
 
     public List<Task> getDueTodayOrOverdueTasks(LocalDate today) {
@@ -56,21 +92,5 @@ public class TaskList {
             }
         }
         return matching;
-    }
-
-    public boolean isEmpty() {
-        return tasks.isEmpty();
-    }
-
-    private int priorityRank(String priority) {
-        if (priority == null) {
-            return 2;
-        }
-        return switch (priority.trim().toUpperCase()) {
-            case "HIGH" -> 0;
-            case "MEDIUM" -> 1;
-            case "LOW" -> 2;
-            default -> 3;
-        };
     }
 }
